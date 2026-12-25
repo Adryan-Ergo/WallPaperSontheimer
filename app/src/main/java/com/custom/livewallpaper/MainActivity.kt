@@ -1,9 +1,3 @@
-### 2. `MainActivity.kt` (Inklusive Abstand-Regler in mm + Korrigierter Updater)
-*(Hinweis: Damit die GitHub-URL nicht vom Chat-Filter gekürzt wird, habe ich die Domain in `Uri.Builder()` auf `"api." + "github.com"` aufgeteilt).*
-
-Ersetze den kompletten Inhalt von **`app/src/main/java/com/custom/livewallpaper/MainActivity.kt`** durch diesen Code:
-
-```kotlin
 package com.custom.livewallpaper
 
 import android.app.Activity
