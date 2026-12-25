@@ -76,7 +76,7 @@ class InteractiveWallpaperService : WallpaperService() {
 
             topText = prefs.getString("top_text", "Ergotherapie") ?: "Ergotherapie"
             bottomText = prefs.getString("bottom_text", "Sontheimer") ?: "Sontheimer"
-            figureGapMm = prefs.getInt("figure_gap_mm", 15).coerceIn(0, 40)
+            figureGapMm = prefs.getInt("figure_gap_mm", 27).coerceIn(0, 60)
 
             val colorStr = prefs.getString("text_color", "#FFFFFF") ?: "#FFFFFF"
             textPaint.color = try {
