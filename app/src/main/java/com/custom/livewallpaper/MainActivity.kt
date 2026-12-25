@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
@@ -31,7 +32,7 @@ class MainActivity : Activity() {
 
     private val repoOwner = "Adryan-Ergo"
     private val repoName = "WallPaperSontheimer"
-    private val githubApiUrl = "https://api.github.com/repos/$repoOwner/$repoName/releases/latest"
+    private val githubApiUrl = "https://github.com"
     private lateinit var statusText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -253,167 +254,166 @@ class MainActivity : Activity() {
 
         root.addView(title)
         root.addView(subtitle)
-        root.addView(activateButton)
-        root.addView(settingsCard)
-        root.addView(updateButton)
-        root.addView(statusText)
-        scrollView.addView(root)
-        setContentView(scrollView)
-
-        val prefs = getSharedPreferences("updater_prefs", Context.MODE_PRIVATE)
-        val skipUntil = prefs.getLong("skip_until", 0L)
-        if (System.currentTimeMillis() > skipUntil) {
-            checkForUpdates(currentVersionCode, manual = false)
-        }
-    }
-
-    private fun createLabel(textStr: String): TextView {
-        return TextView(this).apply {
-            text = textStr
-            setTextColor(Color.parseColor("#CFD8DC"))
-            textSize = 14f
-            setPadding(0, 12, 0, 6)
-        }
-    }
-
-    private fun createStyledEditText(initialValue: String): EditText {
-        val inputBg = GradientDrawable().apply {
-            setColor(Color.parseColor("#263238"))
-            cornerRadius = 20f
-        }
-        return EditText(this).apply {
-            setText(initialValue)
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            background = inputBg
-            setPadding(28, 22, 28, 22)
-            isSingleLine = true
-        }
-    }
-
-    private fun checkForUpdates(currentVersionCode: Int, manual: Boolean) {
-        if (manual) statusText.text = "Suche nach Updates..."
-        Thread {
-            try {
-                val conn = URL(githubApiUrl).openConnection() as HttpURLConnection
-                conn.setRequestProperty("Accept", "application/vnd.github.v3+json")
-                conn.setRequestProperty("User-Agent", "ErgoSontheimerLiveApp")
-                conn.connectTimeout = 8000
-                conn.readTimeout = 8000
-
-                if (conn.responseCode == 200) {
-                    val response = conn.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(response)
-                    val tagName = json.getString("tag_name")
-                    val remoteVersionCode = tagName.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
-
-                    val assets = json.getJSONArray("assets")
-                    var apkUrl: String? = null
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        if (asset.getString("name").endsWith(".apk")) {
-                            apkUrl = asset.getString("browser_download_url")
-                            break
-                        }
-                    }
-
-                    runOnUiThread {
-                        if (remoteVersionCode > currentVersionCode && apkUrl != null) {
-                            statusText.text = "Neues Update verfügbar ($tagName)!"
-                            showUpdateDialog(tagName, apkUrl)
-                        } else if (manual) {
-                            statusText.text = "Du nutzt bereits die neueste Version."
-                            Toast.makeText(this, "Kein neues Update verfügbar.", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                } else if (manual) {
-                    runOnUiThread { statusText.text = "Keine Releases gefunden." }
-                }
-            } catch (e: Exception) {
-                if (manual) {
-                    runOnUiThread { statusText.text = "Update-Prüfung fehlgeschlagen." }
-                }
-            }
-        }.start()
-    }
-
-    private fun showUpdateDialog(versionTag: String, apkUrl: String) {
-        AlertDialog.Builder(this)
-            .setTitle("Update verfügbar ($versionTag)")
-            .setMessage("Es ist eine neue Version von Ergotherapie Sontheimer Live verfügbar. Möchtest du das Update jetzt sofort ausführen?")
-            .setCancelable(false)
-            .setPositiveButton("Ja") { _, _ -> downloadAndInstallApk(apkUrl) }
-            .setNegativeButton("Nein") { _, _ ->
-                val in24Hours = System.currentTimeMillis() + (24L * 60L * 60L * 1000L)
-                getSharedPreferences("updater_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putLong("skip_until", in24Hours)
-                    .apply()
-                Toast.makeText(this, "Erinnerung in 24 Stunden.", Toast.LENGTH_SHORT).show()
-            }
-            .show()
-    }
-
-    private fun downloadAndInstallApk(apkUrl: String) {
-        statusText.text = "Update wird heruntergeladen..."
-        Toast.makeText(this, "Download gestartet, bitte warten...", Toast.LENGTH_SHORT).show()
-
-        Thread {
-            try {
-                val url = URL(apkUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.instanceFollowRedirects = true
-                conn.connect()
-
-                val apkFile = File(cacheDir, "ErgoS-Live-update.apk")
-                conn.inputStream.use { input ->
-                    FileOutputStream(apkFile).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-
-                runOnUiThread {
-                    statusText.text = "Installation wird gestartet..."
-                    val uri: Uri = FileProvider.getUriForFile(
-                        this,
-                        "$packageName.fileprovider",
-                        apkFile
-                    )
-                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(installIntent)
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    statusText.text = "Fehler beim Download."
-                    Toast.makeText(this, "Download fehlgeschlagen: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }.start()
-    }
-
-    private fun openLiveWallpaperSettings() {
-        try {
-            val directIntent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
-                putExtra(
-                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    ComponentName(this@MainActivity, InteractiveWallpaperService::class.java)
-                )
-            }
-            startActivity(directIntent)
-        } catch (e: Exception) {
-            try {
-                startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-            } catch (e2: Exception) {
-                Toast.makeText(
-                    this,
-                    "Bitte unter Einstellungen -> Hintergrundbild -> Live-Hintergründe auswählen.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
+root.addView(activateButton)
+root.addView(settingsCard)
+root.addView(updateButton)
+root.addView(statusText)
+scrollView.addView(root)
+setContentView(scrollView)
+val prefs = getSharedPreferences("updater_prefs", Context.MODE_PRIVATE)
+val skipUntil = prefs.getLong("skip_until", 0L)
+if (System.currentTimeMillis() > skipUntil) {
+checkForUpdates(currentVersionCode, manual = false)
+}
+}
+private fun createLabel(textStr: String): TextView {
+return TextView(this).apply {
+text = textStr
+setTextColor(Color.parseColor("#CFD8DC"))
+textSize = 14f
+setPadding(0, 12, 0, 6)
+}
+}
+private fun createStyledEditText(initialValue: String): EditText {
+val inputBg = GradientDrawable().apply {
+setColor(Color.parseColor("#263238"))
+cornerRadius = 20f
+}
+return EditText(this).apply {
+setText(initialValue)
+setTextColor(Color.WHITE)
+textSize = 15f
+background = inputBg
+setPadding(28, 22, 28, 22)
+isSingleLine = true
+}
+}
+private fun checkForUpdates(currentVersionCode: Int, manual: Boolean) {
+if (manual) statusText.text = "Suche nach Updates..."
+Thread {
+try {
+val conn = URL(githubApiUrl).openConnection() as HttpURLConnection
+conn.setRequestProperty("Accept", "application/vnd.github.v3+json")
+conn.setRequestProperty("User-Agent", "ErgoSontheimerLiveApp")
+conn.connectTimeout = 8000
+conn.readTimeout = 8000
+if (conn.responseCode == 200) {
+val response = conn.inputStream.bufferedReader().use { it.readText() }
+val json = JSONObject(response)
+val tagName = json.getString("tag_name")
+val remoteVersionCode = tagName.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+val assets = json.getJSONArray("assets")
+var apkUrl: String? = null
+for (i in 0 until assets.length()) {
+val asset = assets.getJSONObject(i)
+if (asset.getString("name").endsWith(".apk")) {
+apkUrl = asset.getString("browser_download_url")
+break
+}
+}
+runOnUiThread {
+if (remoteVersionCode > currentVersionCode && apkUrl != null) {
+statusText.text = "Neues Update verfügbar ($tagName)!"
+showUpdateDialog(tagName, apkUrl)
+} else if (manual) {
+statusText.text = "Du nutzt bereits die neueste Version."
+Toast.makeText(this, "Kein neues Update verfügbar.", Toast.LENGTH_SHORT).show()
+}
+}
+} else if (manual) {
+runOnUiThread { statusText.text = "Keine Releases gefunden." }
+}
+} catch (e: Exception) {
+if (manual) {
+runOnUiThread { statusText.text = "Update-Prüfung fehlgeschlagen." }
+}
+}
+}.start()
+}
+private fun showUpdateDialog(versionTag: String, apkUrl: String) {
+AlertDialog.Builder(this)
+.setTitle("Update verfügbar ($versionTag)")
+.setMessage("Es ist eine neue Version von Ergotherapie Sontheimer Live verfügbar. Möchtest du das Update jetzt sofort ausführen?")
+.setCancelable(false)
+.setPositiveButton("Ja") { _, _ -> downloadAndInstallApk(apkUrl) }
+.setNegativeButton("Nein") { _, _ ->
+val in24Hours = System.currentTimeMillis() + (24L * 60L * 60L * 1000L)
+getSharedPreferences("updater_prefs", Context.MODE_PRIVATE)
+.edit()
+.putLong("skip_until", in24Hours)
+.apply()
+Toast.makeText(this, "Erinnerung in 24 Stunden.", Toast.LENGTH_SHORT).show()
+}
+.show()
+}
+private fun downloadAndInstallApk(apkUrl: String) {
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+Toast.makeText(
+this,
+"Bitte erlaube zuerst das Installieren unbekannter Apps und tippe dann erneut auf Update.",
+Toast.LENGTH_LONG
+).show()
+val settingsIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+data = Uri.parse("package:$packageName")
+}
+startActivity(settingsIntent)
+return
+}
+statusText.text = "Update wird heruntergeladen..."
+Toast.makeText(this, "Download gestartet, bitte warten...", Toast.LENGTH_SHORT).show()
+Thread {
+try {
+val url = URL(apkUrl)
+val conn = url.openConnection() as HttpURLConnection
+conn.instanceFollowRedirects = true
+conn.connect()
+val apkFile = File(cacheDir, "ErgoS-Live-update.apk")
+conn.inputStream.use { input ->
+FileOutputStream(apkFile).use { output ->
+input.copyTo(output)
+}
+}
+runOnUiThread {
+statusText.text = "Installation wird gestartet..."
+val uri: Uri = FileProvider.getUriForFile(
+this,
+"$packageName.fileprovider",
+apkFile
+)
+val installIntent = Intent(Intent.ACTION_VIEW).apply {
+setDataAndType(uri, "application/vnd.android.package-archive")
+addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+startActivity(installIntent)
+}
+} catch (e: Exception) {
+runOnUiThread {
+statusText.text = "Fehler beim Download."
+Toast.makeText(this, "Download fehlgeschlagen: ${e.message}", Toast.LENGTH_LONG).show()
+}
+}
+}.start()
+}
+private fun openLiveWallpaperSettings() {
+try {
+val directIntent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+putExtra(
+WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+ComponentName(this@MainActivity, InteractiveWallpaperService::class.java)
+)
+}
+startActivity(directIntent)
+} catch (e: Exception) {
+try {
+startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
+} catch (e2: Exception) {
+Toast.makeText(
+this,
+"Bitte unter Einstellungen -> Hintergrundbild -> Live-Hintergründe auswählen.",
+Toast.LENGTH_LONG
+).show()
+}
+}
+}
 }
