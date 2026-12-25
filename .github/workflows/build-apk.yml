@@ -30,7 +30,25 @@ jobs:
         run: |
           echo "rootProject.name = 'ErgotherapieWallpaper'" > settings.gradle
           echo "include ':app'" >> settings.gradle
-          printf "buildscript {\n repositories { google(); mavenCentral() }\n dependencies { classpath 'com.android.tools.build:gradle:8.2.2'; classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22' }\n}\nallprojects { repositories { google(); mavenCentral() } }" > build.gradle
+          echo "android.useAndroidX=true" > gradle.properties
+          cat << 'EOF' > build.gradle
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.2.2'
+                  classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
           mkdir -p app/src/main/res/values
           echo '<resources><string name="app_name">Ergotherapie Sontheimer</string></resources>' > app/src/main/res/values/strings.xml
           gradle assembleDebug
