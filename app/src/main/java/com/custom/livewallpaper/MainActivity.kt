@@ -165,17 +165,17 @@ class MainActivity : Activity() {
         }
         settingsCard.addView(colorRow)
 
-        val savedSizePct = wpPrefs.getInt("figure_size_pct", 41)
-        val sizeLabel = createLabel("Figurengröße: $savedSizePct %")
+        val savedUiSizePct = wpPrefs.getInt("ui_size_pct", 100).coerceIn(0, 100)
+        val sizeLabel = createLabel("Figurengröße: $savedUiSizePct %")
         settingsCard.addView(sizeLabel)
 
         val sizeSeekBar = SeekBar(this).apply {
-            max = 60
-            progress = (savedSizePct - 20).coerceIn(0, 60)
+            max = 100
+            progress = savedUiSizePct
             setPadding(0, 8, 0, 24)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    sizeLabel.text = "Figurengröße: ${p + 20} %"
+                    sizeLabel.text = "Figurengröße: $p %"
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -183,17 +183,17 @@ class MainActivity : Activity() {
         }
         settingsCard.addView(sizeSeekBar)
 
-        val savedGapMm = wpPrefs.getInt("figure_gap_mm", 15)
-        val gapLabel = createLabel("Figurenabstand: $savedGapMm mm (${String.format("%.1f", savedGapMm / 10f)} cm)")
+        val savedUiGapPct = wpPrefs.getInt("ui_gap_pct", 50).coerceIn(0, 100)
+        val gapLabel = createLabel("Figurenabstand: $savedUiGapPct %")
         settingsCard.addView(gapLabel)
 
         val gapSeekBar = SeekBar(this).apply {
-            max = 40
-            progress = savedGapMm.coerceIn(0, 40)
+            max = 100
+            progress = savedUiGapPct
             setPadding(0, 8, 0, 24)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    gapLabel.text = "Figurenabstand: $p mm (${String.format("%.1f", p / 10f)} cm)"
+                    gapLabel.text = "Figurenabstand: $p %"
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -201,17 +201,17 @@ class MainActivity : Activity() {
         }
         settingsCard.addView(gapSeekBar)
 
-        val savedAlphaPct = wpPrefs.getInt("figure_alpha_pct", 100)
-        val alphaLabel = createLabel("Deckkraft der Figuren: $savedAlphaPct % (100% = voll sichtbar)")
+        val savedUiAlphaPct = wpPrefs.getInt("ui_alpha_pct", 100).coerceIn(0, 100)
+        val alphaLabel = createLabel("Deckkraft: $savedUiAlphaPct %")
         settingsCard.addView(alphaLabel)
 
         val alphaSeekBar = SeekBar(this).apply {
-            max = 90
-            progress = (savedAlphaPct - 10).coerceIn(0, 90)
+            max = 100
+            progress = savedUiAlphaPct
             setPadding(0, 8, 0, 32)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    alphaLabel.text = "Deckkraft der Figuren: ${p + 10} %"
+                    alphaLabel.text = "Deckkraft: $p %"
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -245,14 +245,15 @@ class MainActivity : Activity() {
                 wpPrefs.edit()
                     .putString("top_text", topTextInput.text.toString())
                     .putString("bottom_text", bottomTextInput.text.toString())
-.putString("text_color", validColor)
-.putInt("figure_size_pct", sizeSeekBar.progress + 20)
-.putInt("figure_gap_mm", gapSeekBar.progress)
-.putInt("figure_alpha_pct", alphaSeekBar.progress + 10)
-.apply()
-Toast.makeText(this@MainActivity, "Gespeichert! Live-Hintergrund aktualisiert.", Toast.LENGTH_SHORT).show()
-}
-}
+                    .putString("text_color", validColor)
+                    .putInt("ui_size_pct", sizeSeekBar.progress)
+                    .putInt("ui_gap_pct", gapSeekBar.progress)
+                    .putInt("ui_alpha_pct", alphaSeekBar.progress)
+                    .apply()
+
+                Toast.makeText(this@MainActivity, "Gespeichert! Live-Hintergrund aktualisiert.", Toast.LENGTH_SHORT).show()
+            }
+        }
 settingsCard.addView(saveButton)
 val greyBg = GradientDrawable().apply {
 setColor(Color.parseColor("#263238"))
