@@ -81,7 +81,7 @@ class MainActivity : Activity() {
             } catch (e2: Exception) {
                 Toast.makeText(
                     this,
-                    "Bitte unter Einstellungen -> Hintergrundbild -> Live-Hintergründe auswählen.",
+                    "Bitte unter Einstellungen -> Hintergrundbild und Stil -> Hintergrundbilder ändern -> Live-Hintergründe auswählen.",
                     Toast.LENGTH_LONG
                 ).show()
             }
