@@ -202,9 +202,12 @@ class InteractiveWallpaperService : WallpaperService() {
                     rotRight = 360f * t
                 }
 
+                // Zusätzlicher Abstand: 15px nach links + 15px nach rechts = +30px Gesamt-Abstand
+                val extraHalfGap = 15f
+
                 leftFigure?.let { bmp ->
                     canvas.save()
-                    val pivotX = cx - (logoWidth * 0.25f) - spreadX
+                    val pivotX = cx - (logoWidth * 0.25f) - extraHalfGap - spreadX
                     val pivotY = cy + jumpOffsetY
                     canvas.translate(pivotX, pivotY)
                     canvas.rotate(rotLeft)
@@ -214,7 +217,7 @@ class InteractiveWallpaperService : WallpaperService() {
 
                 rightFigure?.let { bmp ->
                     canvas.save()
-                    val pivotX = cx + (logoWidth * 0.25f) + spreadX
+                    val pivotX = cx + (logoWidth * 0.25f) + extraHalfGap + spreadX
                     val pivotY = cy + jumpOffsetY
                     canvas.translate(pivotX, pivotY)
                     canvas.rotate(rotRight)
@@ -255,43 +258,40 @@ class InteractiveWallpaperService : WallpaperService() {
                         }
                     } else {
                         isAnimating = false
-                        drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, 255)
-                    }
-                }
-            } finally {
-                if (canvas != null) holder.unlockCanvasAndPost(canvas)
-            }
-        }
-
-        private fun drawStaticText(
-            canvas: Canvas,
-            cx: Float,
-            topY: Float,
-            bottomY: Float,
-            topSize: Float,
-            bottomSize: Float,
-            alpha: Int
-        ) {
-            textPaint.alpha = alpha
-            if (topText.isNotEmpty()) {
-                textPaint.textSize = topSize
-                canvas.drawText(topText, cx, topY, textPaint)
-            }
-            if (bottomText.isNotEmpty()) {
-                textPaint.textSize = bottomSize
-                canvas.drawText(bottomText, cx, bottomY, textPaint)
-            }
-        }
-
-        override fun onVisibilityChanged(visible: Boolean) {
-            this.visible = visible
-            if (visible) handler.post(drawRunner) else handler.removeCallbacks(drawRunner)
-        }
-
-        override fun onSurfaceDestroyed(holder: SurfaceHolder) {
-            super.onSurfaceDestroyed(holder)
-            visible = false
-            handler.removeCallbacks(drawRunner)
-        }
-    }
+drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, 255)
+}
+}
+} finally {
+if (canvas != null) holder.unlockCanvasAndPost(canvas)
+}
+}
+private fun drawStaticText(
+canvas: Canvas,
+cx: Float,
+topY: Float,
+bottomY: Float,
+topSize: Float,
+bottomSize: Float,
+alpha: Int
+) {
+textPaint.alpha = alpha
+if (topText.isNotEmpty()) {
+textPaint.textSize = topSize
+canvas.drawText(topText, cx, topY, textPaint)
+}
+if (bottomText.isNotEmpty()) {
+textPaint.textSize = bottomSize
+canvas.drawText(bottomText, cx, bottomY, textPaint)
+}
+}
+override fun onVisibilityChanged(visible: Boolean) {
+this.visible = visible
+if (visible) handler.post(drawRunner) else handler.removeCallbacks(drawRunner)
+}
+override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+super.onSurfaceDestroyed(holder)
+visible = false
+handler.removeCallbacks(drawRunner)
+}
+}
 }
