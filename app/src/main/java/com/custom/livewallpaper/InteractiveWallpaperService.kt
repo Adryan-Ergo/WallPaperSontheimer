@@ -44,6 +44,7 @@ class InteractiveWallpaperService : WallpaperService() {
 
         private var topText = "Ergotherapie"
         private var bottomText = "Sontheimer"
+        private var figureGapMm = 15
 
         private var isAnimating = false
         private var animStartTime = 0L
@@ -75,6 +76,7 @@ class InteractiveWallpaperService : WallpaperService() {
 
             topText = prefs.getString("top_text", "Ergotherapie") ?: "Ergotherapie"
             bottomText = prefs.getString("bottom_text", "Sontheimer") ?: "Sontheimer"
+            figureGapMm = prefs.getInt("figure_gap_mm", 15).coerceIn(0, 40)
 
             val colorStr = prefs.getString("text_color", "#FFFFFF") ?: "#FFFFFF"
             textPaint.color = try {
@@ -202,12 +204,14 @@ class InteractiveWallpaperService : WallpaperService() {
                     rotRight = 360f * t
                 }
 
-                // Zusätzlicher Abstand: 15px nach links + 15px nach rechts = +30px Gesamt-Abstand
-                val extraHalfGap = 15f
+                // Physische Millimeter (Standard: 15 mm = 1,5 cm) exakt in Pixel umrechnen
+                val xdpi = resources.displayMetrics.xdpi.takeIf { it > 0f } ?: 420f
+                val totalGapPx = (figureGapMm / 25.4f) * xdpi
+                val halfGapPx = totalGapPx / 2f
 
                 leftFigure?.let { bmp ->
                     canvas.save()
-                    val pivotX = cx - (logoWidth * 0.25f) - extraHalfGap - spreadX
+                    val pivotX = cx - (logoWidth * 0.25f) - halfGapPx - spreadX
                     val pivotY = cy + jumpOffsetY
                     canvas.translate(pivotX, pivotY)
                     canvas.rotate(rotLeft)
@@ -217,7 +221,7 @@ class InteractiveWallpaperService : WallpaperService() {
 
                 rightFigure?.let { bmp ->
                     canvas.save()
-                    val pivotX = cx + (logoWidth * 0.25f) + extraHalfGap + spreadX
+                    val pivotX = cx + (logoWidth * 0.25f) + halfGapPx + spreadX
                     val pivotY = cy + jumpOffsetY
                     canvas.translate(pivotX, pivotY)
                     canvas.rotate(rotRight)
@@ -253,11 +257,11 @@ class InteractiveWallpaperService : WallpaperService() {
                             }
                         } else {
                             val fadeProgress = (elapsed - jumpDuration).toFloat() / fadeInDuration.toFloat()
-                            val alpha = (fadeProgress * 255f).toInt().coerceIn(0, 255)
-                            drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, alpha)
-                        }
-                    } else {
-                        isAnimating = false
+val alpha = (fadeProgress * 255f).toInt().coerceIn(0, 255)
+drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, alpha)
+}
+} else {
+isAnimating = false
 drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, 255)
 }
 }
