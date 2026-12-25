@@ -26,7 +26,8 @@ import java.net.URL
 
 class MainActivity : Activity() {
 
-    private val repoOwner = "Adryan-Ergo" // Wird unten automatisch aus GitHub-URL ermittelt, falls abweichend bitte anpassen
+    private val repoOwner = "Adryan-Ergo"
+    private val repoName = "DEIN-REPO-NAME" // <-- WICHTIG: Hier noch den exakten Namen deines Repos eintragen!
     private val githubApiUrl = "https://github.com"
     private lateinit var statusText: TextView
 
@@ -128,6 +129,7 @@ class MainActivity : Activity() {
             try {
                 val conn = URL(githubApiUrl).openConnection() as HttpURLConnection
                 conn.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                conn.setRequestProperty("User-Agent", "ErgoSontheimerLiveApp")
                 conn.connectTimeout = 8000
                 conn.readTimeout = 8000
 
