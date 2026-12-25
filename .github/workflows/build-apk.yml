@@ -25,31 +25,38 @@ jobs:
         with:
           gradle-version: '8.4'
 
-      - name: Generate Project Configs & Build APK
+      - name: Generate Project Configs & Build Signed APK
         run: |
           mkdir -p app/src/main/res/values
           mkdir -p app/src/main/res/xml
 
           SCHEMA=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
+          VER_CODE=${{ github.run_number }}
+          VER_NAME="1.${{ github.run_number }}"
+
+          keytool -genkeypair -v -keystore release.keystore -alias ergokey -keyalg RSA -keysize 2048 -validity 10000 -storepass ergo1234 -keypass ergo1234 -dname "CN=Ergotherapie Sontheimer, OU=IT, O=Sontheimer, L=Illerrieden, S=BW, C=DE"
 
           printf 'rootProject.name = "ErgotherapieWallpaper"\ninclude ":app"\n' > settings.gradle
           printf 'android.useAndroidX=true\n' > gradle.properties
 
           printf 'buildscript {\n  repositories { google(); mavenCentral() }\n  dependencies {\n    classpath "com.android.tools.build:gradle:8.2.2"\n    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22"\n  }\n}\nallprojects {\n  repositories { google(); mavenCentral() }\n}\n' > build.gradle
 
-          printf 'plugins {\n  id "com.android.application"\n  id "org.jetbrains.kotlin.android"\n}\nandroid {\n  namespace "com.custom.livewallpaper"\n  compileSdk 34\n  defaultConfig {\n    applicationId "com.custom.livewallpaper"\n    minSdk 26\n    targetSdk 34\n    versionCode 1\n    versionName "1.0"\n  }\n  compileOptions {\n    sourceCompatibility JavaVersion.VERSION_17\n    targetCompatibility JavaVersion.VERSION_17\n  }\n  kotlinOptions {\n    jvmTarget = "17"\n  }\n}\n' > app/build.gradle
+          printf 'plugins {\n  id "com.android.application"\n  id "org.jetbrains.kotlin.android"\n}\nandroid {\n  namespace "com.custom.livewallpaper"\n  compileSdk 34\n  defaultConfig {\n    applicationId "com.custom.livewallpaper"\n    minSdk 26\n    targetSdk 34\n    versionCode %s\n    versionName "%s"\n  }\n  signingConfigs {\n    release {\n      storeFile file("../release.keystore")\n      storePassword "ergo1234"\n      keyAlias "ergokey"\n      keyPassword "ergo1234"\n    }\n  }\n  buildTypes {\n    release {\n      signingConfig signingConfigs.release\n      minifyEnabled false\n    }\n  }\n  compileOptions {\n    sourceCompatibility JavaVersion.VERSION_17\n    targetCompatibility JavaVersion.VERSION_17\n  }\n  kotlinOptions {\n    jvmTarget = "17"\n  }\n}\ndependencies {\n  implementation "androidx.core:core-ktx:1.12.0"\n}\n' "$VER_CODE" "$VER_NAME" > app/build.gradle
 
           printf '<resources><string name="app_name">Ergotherapie Sontheimer</string></resources>\n' > app/src/main/res/values/strings.xml
 
           printf '<?xml version="1.0" encoding="utf-8"?>\n<wallpaper xmlns:android="%s" android:description="@string/app_name" />\n' "$SCHEMA" > app/src/main/res/xml/wallpaper.xml
 
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="%s">\n  <uses-feature android:name="android.software.live_wallpaper" android:required="true" />\n  <application android:label="Ergotherapie Sontheimer" android:icon="@drawable/figur_links">\n    <activity android:name=".MainActivity" android:exported="true">\n      <intent-filter>\n        <action android:name="android.intent.action.MAIN" />\n        <category android:name="android.intent.category.LAUNCHER" />\n      </intent-filter>\n    </activity>\n    <service android:name=".InteractiveWallpaperService" android:enabled="true" android:exported="true" android:label="Ergotherapie Sontheimer Live" android:permission="android.permission.BIND_WALLPAPER">\n      <intent-filter>\n        <action android:name="android.service.wallpaper.WallpaperService" />\n      </intent-filter>\n      <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />\n    </service>\n  </application>\n</manifest>\n' "$SCHEMA" > app/src/main/AndroidManifest.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n  <cache-path name="updates" path="." />\n</paths>\n' > app/src/main/res/xml/file_paths.xml
 
-          gradle assembleDebug
-          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ErgoS-Live.apk
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="%s">\n  <uses-permission android:name="android.permission.INTERNET" />\n  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n  <uses-feature android:name="android.software.live_wallpaper" android:required="true" />\n  <application android:label="Ergotherapie Sontheimer" android:icon="@drawable/figur_links">\n    <provider android:name="androidx.core.content.FileProvider" android:authorities="com.custom.livewallpaper.fileprovider" android:exported="false" android:grantUriPermissions="true">\n      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />\n    </provider>\n    <activity android:name=".MainActivity" android:exported="true">\n      <intent-filter>\n        <action android:name="android.intent.action.MAIN" />\n        <category android:name="android.intent.category.LAUNCHER" />\n      </intent-filter>\n    </activity>\n    <service android:name=".InteractiveWallpaperService" android:enabled="true" android:exported="true" android:label="Ergotherapie Sontheimer Live" android:permission="android.permission.BIND_WALLPAPER">\n      <intent-filter>\n        <action android:name="android.service.wallpaper.WallpaperService" />\n      </intent-filter>\n      <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />\n    </service>\n  </application>\n</manifest>\n' "$SCHEMA" > app/src/main/AndroidManifest.xml
 
-      - name: APK hochladen
-        uses: actions/upload-artifact@v6
+          gradle assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/ErgoS-Live.apk
+
+      - name: GitHub Release erstellen & APK anhängen
+        uses: softprops/action-gh-release@v2
         with:
-          name: ErgoS-Live
-          path: app/build/outputs/apk/debug/ErgoS-Live.apk
+          tag_name: v${{ github.run_number }}
+          name: Version 1.${{ github.run_number }}
+          files: app/build/outputs/apk/release/ErgoS-Live.apk
