@@ -4,12 +4,12 @@
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
 
-    <application android:label="Mein Interaktives Wallpaper">
+    <application android:label="Ergotherapie Sontheimer">
         <service
             android:name=".InteractiveWallpaperService"
             android:enabled="true"
             android:exported="true"
-            android:label="Interaktives Partikel Wallpaper"
+            android:label="Ergotherapie Sontheimer Live"
             android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter>
                 <action android:name="android.service.wallpaper.WallpaperService" />
