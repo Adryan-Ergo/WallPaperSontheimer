@@ -34,7 +34,7 @@ jobs:
           VER_CODE=${{ github.run_number }}
           VER_NAME="1.${{ github.run_number }}"
 
-          keytool -genkeypair -v -keystore release.keystore -alias ergokey -keyalg RSA -keysize 2048 -validity 10000 -storepass ergo1234 -keypass ergo1234 -dname "CN=Ergotherapie Sontheimer, OU=IT, O=Sontheimer, L=Illerrieden, S=BW, C=DE"
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
 
           printf 'rootProject.name = "ErgotherapieWallpaper"\ninclude ":app"\n' > settings.gradle
           printf 'android.useAndroidX=true\n' > gradle.properties
