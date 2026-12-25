@@ -13,6 +13,7 @@ import android.service.wallpaper.WallpaperService
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -44,7 +45,7 @@ class InteractiveWallpaperService : WallpaperService() {
 
         private var topText = "Ergotherapie"
         private var bottomText = "Sontheimer"
-        private var figureGapMm = 15
+        private var figureGapMm = 27f
 
         private var isAnimating = false
         private var animStartTime = 0L
@@ -76,7 +77,6 @@ class InteractiveWallpaperService : WallpaperService() {
 
             topText = prefs.getString("top_text", "Ergotherapie") ?: "Ergotherapie"
             bottomText = prefs.getString("bottom_text", "Sontheimer") ?: "Sontheimer"
-            figureGapMm = prefs.getInt("figure_gap_mm", 27).coerceIn(0, 60)
 
             val colorStr = prefs.getString("text_color", "#FFFFFF") ?: "#FFFFFF"
             textPaint.color = try {
@@ -85,12 +85,21 @@ class InteractiveWallpaperService : WallpaperService() {
                 Color.WHITE
             }
 
-            val alphaPct = prefs.getInt("figure_alpha_pct", 100).coerceIn(10, 100)
-            bitmapPaint.alpha = (alphaPct * 255) / 100
+            // UI 0%..100% -> Deckkraft 10%..100% (Standard: 100% = 100% Deckkraft)
+            val uiAlphaPct = prefs.getInt("ui_alpha_pct", 100).coerceIn(0, 100)
+            val realAlphaPct = 10 + (uiAlphaPct * 90) / 100
+            bitmapPaint.alpha = (realAlphaPct * 255) / 100
 
-            val sizePct = prefs.getInt("figure_size_pct", 41).coerceIn(20, 80)
-            if (leftFigure == null || rightFigure == null || sizePct != currentSizePct) {
-                loadFigures(screenWidth, sizePct)
+            // UI 0%..100% -> Abstand 0 mm..54 mm (Standard: 50% = 27 mm)
+            val uiGapPct = prefs.getInt("ui_gap_pct", 50).coerceIn(0, 100)
+            figureGapMm = (uiGapPct / 100f) * 54f
+
+            // UI 0%..100% -> Figurengröße 15%..41% Bildschirmbreite (Standard: 100% = 41%)
+            val uiSizePct = prefs.getInt("ui_size_pct", 100).coerceIn(0, 100)
+            val realSizePct = (15f + (uiSizePct / 100f) * 26f).roundToInt().coerceIn(15, 41)
+
+            if (leftFigure == null || rightFigure == null || realSizePct != currentSizePct) {
+                loadFigures(screenWidth, realSizePct)
             }
         }
 
@@ -204,7 +213,6 @@ class InteractiveWallpaperService : WallpaperService() {
                     rotRight = 360f * t
                 }
 
-                // Physische Millimeter (Standard: 15 mm = 1,5 cm) exakt in Pixel umrechnen
                 val xdpi = resources.displayMetrics.xdpi.takeIf { it > 0f } ?: 420f
                 val totalGapPx = (figureGapMm / 25.4f) * xdpi
                 val halfGapPx = totalGapPx / 2f
@@ -246,17 +254,16 @@ class InteractiveWallpaperService : WallpaperService() {
                                 s.y += s.vy
                                 s.vy += 0.6f
                                 s.rot += s.vRot
-
-                                canvas.save()
-                                canvas.translate(s.x, s.y)
-                                canvas.rotate(s.rot)
-                                textPaint.textSize = s.textSize
-                                textPaint.alpha = shardAlpha
-                                canvas.drawText(s.char, 0f, 0f, textPaint)
-                                canvas.restore()
-                            }
-                        } else {
-                            val fadeProgress = (elapsed - jumpDuration).toFloat() / fadeInDuration.toFloat()
+canvas.save()
+canvas.translate(s.x, s.y)
+canvas.rotate(s.rot)
+textPaint.textSize = s.textSize
+textPaint.alpha = shardAlpha
+canvas.drawText(s.char, 0f, 0f, textPaint)
+canvas.restore()
+}
+} else {
+val fadeProgress = (elapsed - jumpDuration).toFloat() / fadeInDuration.toFloat()
 val alpha = (fadeProgress * 255f).toInt().coerceIn(0, 255)
 drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, alpha)
 }
