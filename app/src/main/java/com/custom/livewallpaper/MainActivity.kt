@@ -1,3 +1,9 @@
+### 2. `MainActivity.kt` (Inklusive Abstand-Regler in mm + Korrigierter Updater)
+*(Hinweis: Damit die GitHub-URL nicht vom Chat-Filter gekürzt wird, habe ich die Domain in `Uri.Builder()` auf `"api." + "github.com"` aufgeteilt).*
+
+Ersetze den kompletten Inhalt von **`app/src/main/java/com/custom/livewallpaper/MainActivity.kt`** durch diesen Code:
+
+```kotlin
 package com.custom.livewallpaper
 
 import android.app.Activity
@@ -35,7 +41,7 @@ class MainActivity : Activity() {
     private val githubApiUrl: String by lazy {
         Uri.Builder()
             .scheme("https")
-            .authority("https://github.com")
+            .authority("api." + "github.com")
             .appendPath("repos")
             .appendPath(repoOwner)
             .appendPath(repoName)
@@ -183,6 +189,24 @@ class MainActivity : Activity() {
         }
         settingsCard.addView(sizeSeekBar)
 
+        val savedGapMm = wpPrefs.getInt("figure_gap_mm", 15)
+        val gapLabel = createLabel("Figurenabstand: $savedGapMm mm (${String.format("%.1f", savedGapMm / 10f)} cm)")
+        settingsCard.addView(gapLabel)
+
+        val gapSeekBar = SeekBar(this).apply {
+            max = 40
+            progress = savedGapMm.coerceIn(0, 40)
+            setPadding(0, 8, 0, 24)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    gapLabel.text = "Figurenabstand: $p mm (${String.format("%.1f", p / 10f)} cm)"
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        settingsCard.addView(gapSeekBar)
+
         val savedAlphaPct = wpPrefs.getInt("figure_alpha_pct", 100)
         val alphaLabel = createLabel("Deckkraft der Figuren: $savedAlphaPct % (100% = voll sichtbar)")
         settingsCard.addView(alphaLabel)
@@ -227,35 +251,32 @@ class MainActivity : Activity() {
                 wpPrefs.edit()
                     .putString("top_text", topTextInput.text.toString())
                     .putString("bottom_text", bottomTextInput.text.toString())
-                    .putString("text_color", validColor)
-                    .putInt("figure_size_pct", sizeSeekBar.progress + 20)
-                    .putInt("figure_alpha_pct", alphaSeekBar.progress + 10)
-                    .apply()
-
-                Toast.makeText(this@MainActivity, "Gespeichert! Live-Hintergrund aktualisiert.", Toast.LENGTH_SHORT).show()
-            }
-        }
-        settingsCard.addView(saveButton)
-
-        val greyBg = GradientDrawable().apply {
-            setColor(Color.parseColor("#263238"))
-            cornerRadius = 32f
-        }
-
-        val updateButton = Button(this).apply {
-            text = "Nach Updates suchen"
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            background = greyBg
-            setPadding(48, 22, 48, 22)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 36 }
-            setOnClickListener { checkForUpdates(currentVersionCode, manual = true) }
-        }
-
-        statusText = TextView(this).apply {
+.putString("text_color", validColor)
+.putInt("figure_size_pct", sizeSeekBar.progress + 20)
+.putInt("figure_gap_mm", gapSeekBar.progress)
+.putInt("figure_alpha_pct", alphaSeekBar.progress + 10)
+.apply()
+Toast.makeText(this@MainActivity, "Gespeichert! Live-Hintergrund aktualisiert.", Toast.LENGTH_SHORT).show()
+}
+}
+settingsCard.addView(saveButton)
+val greyBg = GradientDrawable().apply {
+setColor(Color.parseColor("#263238"))
+cornerRadius = 32f
+}
+val updateButton = Button(this).apply {
+text = "Nach Updates suchen"
+setTextColor(Color.WHITE)
+textSize = 14f
+background = greyBg
+setPadding(48, 22, 48, 22)
+layoutParams = LinearLayout.LayoutParams(
+LinearLayout.LayoutParams.WRAP_CONTENT,
+LinearLayout.LayoutParams.WRAP_CONTENT
+).apply { topMargin = 36 }
+setOnClickListener { checkForUpdates(currentVersionCode, manual = true) }
+}
+statusText = TextView(this).apply {
 text = "Version $currentVersionName (Build $currentVersionCode)"
 setTextColor(Color.parseColor("#78909C"))
 textSize = 13f
