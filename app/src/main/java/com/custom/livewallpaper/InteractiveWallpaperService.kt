@@ -1,6 +1,11 @@
 package com.custom.livewallpaper
 
-import android.graphics.*
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.service.wallpaper.WallpaperService
@@ -63,7 +68,7 @@ class InteractiveWallpaperService : WallpaperService() {
             val rawRight = BitmapFactory.decodeResource(resources, R.drawable.figur_rechts) ?: return
 
             val targetW = (screenWidth * 0.68f).toInt()
-            val targetH = (targetW * (rawLeft.height.toFloat() / rawLeft.width)).toInt()
+            val targetH = (targetW * (rawLeft.height.toFloat() / rawLeft.width.toFloat())).toInt()
 
             logoWidth = targetW
             logoHeight = targetH
@@ -80,8 +85,7 @@ class InteractiveWallpaperService : WallpaperService() {
         }
 
         private fun triggerExplosionAndJump() {
-            val holder = surfaceHolder ?: return
-            val rect = holder.surfaceFrame
+            val rect = surfaceHolder.surfaceFrame
             val cx = rect.width() / 2f
             val cy = rect.height() / 2f
 
@@ -91,8 +95,8 @@ class InteractiveWallpaperService : WallpaperService() {
 
             val topSize = rect.width() * 0.085f
             val bottomSize = rect.width() * 0.095f
-            val topY = cy - (logoHeight / 2f) - topSize * 0.8f
-            val bottomY = cy + (logoHeight / 2f) + bottomSize * 1.3f
+            val topY = cy - (logoHeight / 2f) - (topSize * 0.8f)
+            val bottomY = cy + (logoHeight / 2f) + (bottomSize * 1.3f)
 
             createWordShards("Ergotherapie", cx, topY, topSize)
             createWordShards("Sontheimer", cx, bottomY, bottomSize)
@@ -106,7 +110,7 @@ class InteractiveWallpaperService : WallpaperService() {
             for (ch in word) {
                 val charStr = ch.toString()
                 val charW = textPaint.measureText(charStr)
-                val angle = Random.nextDouble(0.0, Math.PI * 2)
+                val angle = Random.nextDouble(0.0, Math.PI * 2.0)
                 val speed = Random.nextFloat() * 18f + 8f
 
                 shards.add(
@@ -150,7 +154,7 @@ class InteractiveWallpaperService : WallpaperService() {
                 var rotRight = 0f
 
                 if (isAnimating && elapsed < jumpDuration) {
-                    val t = elapsed.toFloat() / jumpDuration
+                    val t = elapsed.toFloat() / jumpDuration.toFloat()
                     val jumpCurve = sin(t * Math.PI).toFloat()
                     jumpOffsetY = -jumpCurve * (h * 0.14f)
                     spreadX = jumpCurve * (w * 0.08f)
@@ -181,8 +185,8 @@ class InteractiveWallpaperService : WallpaperService() {
 
                 val topSize = w * 0.085f
                 val bottomSize = w * 0.095f
-                val topY = cy - (logoHeight / 2f) - topSize * 0.8f
-                val bottomY = cy + (logoHeight / 2f) + bottomSize * 1.3f
+                val topY = cy - (logoHeight / 2f) - (topSize * 0.8f)
+                val bottomY = cy + (logoHeight / 2f) + (bottomSize * 1.3f)
 
                 if (!isAnimating) {
                     drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, 255)
@@ -190,7 +194,7 @@ class InteractiveWallpaperService : WallpaperService() {
                     val totalAnimTime = jumpDuration + fadeInDuration
                     if (elapsed < totalAnimTime) {
                         if (elapsed < jumpDuration) {
-                            val shardAlpha = ((1f - (elapsed.toFloat() / jumpDuration)) * 255).toInt().coerceIn(0, 255)
+                            val shardAlpha = ((1f - (elapsed.toFloat() / jumpDuration.toFloat())) * 255f).toInt().coerceIn(0, 255)
                             for (s in shards) {
                                 s.x += s.vx
                                 s.y += s.vy
@@ -206,8 +210,8 @@ class InteractiveWallpaperService : WallpaperService() {
                                 canvas.restore()
                             }
                         } else {
-                            val fadeProgress = (elapsed - jumpDuration).toFloat() / fadeInDuration
-                            val alpha = (fadeProgress * 255).toInt().coerceIn(0, 255)
+                            val fadeProgress = (elapsed - jumpDuration).toFloat() / fadeInDuration.toFloat()
+                            val alpha = (fadeProgress * 255f).toInt().coerceIn(0, 255)
                             drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, alpha)
                         }
                     } else {
