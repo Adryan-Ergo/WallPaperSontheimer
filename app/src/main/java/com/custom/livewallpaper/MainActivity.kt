@@ -32,7 +32,18 @@ class MainActivity : Activity() {
 
     private val repoOwner = "Adryan-Ergo"
     private val repoName = "WallPaperSontheimer"
-    private val githubApiUrl = "https://github.com"
+    private val githubApiUrl: String by lazy {
+        Uri.Builder()
+            .scheme("https")
+            .authority("https://github.com")
+            .appendPath("repos")
+            .appendPath(repoOwner)
+            .appendPath(repoName)
+            .appendPath("releases")
+            .appendPath("latest")
+            .build()
+            .toString()
+    }
     private lateinit var statusText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -245,15 +256,14 @@ class MainActivity : Activity() {
         }
 
         statusText = TextView(this).apply {
-            text = "Version $currentVersionName (Build $currentVersionCode)"
-            setTextColor(Color.parseColor("#78909C"))
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setPadding(0, 28, 0, 0)
-        }
-
-        root.addView(title)
-        root.addView(subtitle)
+text = "Version $currentVersionName (Build $currentVersionCode)"
+setTextColor(Color.parseColor("#78909C"))
+textSize = 13f
+gravity = Gravity.CENTER
+setPadding(0, 28, 0, 0)
+}
+root.addView(title)
+root.addView(subtitle)
 root.addView(activateButton)
 root.addView(settingsCard)
 root.addView(updateButton)
@@ -321,7 +331,7 @@ Toast.makeText(this, "Kein neues Update verfügbar.", Toast.LENGTH_SHORT).show()
 }
 }
 } else if (manual) {
-runOnUiThread { statusText.text = "Keine Releases gefunden." }
+runOnUiThread { statusText.text = "Keine Releases gefunden (Code ${conn.responseCode})." }
 }
 } catch (e: Exception) {
 if (manual) {
