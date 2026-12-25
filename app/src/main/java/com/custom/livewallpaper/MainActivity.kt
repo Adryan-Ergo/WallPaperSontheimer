@@ -26,7 +26,7 @@ import java.net.URL
 
 class MainActivity : Activity() {
 
-    private val repoOwner = "Sontheimer" // Wird unten automatisch aus GitHub-URL ermittelt, falls abweichend bitte anpassen
+    private val repoOwner = "Adryan-Ergo" // Wird unten automatisch aus GitHub-URL ermittelt, falls abweichend bitte anpassen
     private val githubApiUrl = "https://github.com"
     private lateinit var statusText: TextView
 
