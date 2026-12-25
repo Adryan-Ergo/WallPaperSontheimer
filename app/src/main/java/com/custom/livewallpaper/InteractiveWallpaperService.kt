@@ -10,6 +10,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+data class TextShard(
+    val char: String,
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    var rot: Float,
+    var vRot: Float,
+    val textSize: Float
+)
+
 class InteractiveWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = ErgoEngine()
 
@@ -22,22 +33,11 @@ class InteractiveWallpaperService : WallpaperService() {
         private var logoWidth = 0
         private var logoHeight = 0
 
-        // Animations-Zeiten
         private var isAnimating = false
         private var animStartTime = 0L
-        private val jumpDuration = 1100L      // 1,1 Sek. für Sprung & Drehung
-        private val fadeInDuration = 3000L    // 3,0 Sek. für Einblenden der Schrift
+        private val jumpDuration = 1100L
+        private val fadeInDuration = 3000L
 
-        data class TextShard(
-            val char: String,
-            var x: Float,
-            var y: Float,
-            var vx: Float,
-            var vy: Float,
-            var rot: Float,
-            var vRot: Float,
-            val textSize: Float
-        )
         private val shards = mutableListOf<TextShard>()
 
         private val textPaint = Paint().apply {
@@ -137,7 +137,6 @@ class InteractiveWallpaperService : WallpaperService() {
                     loadFigures(w)
                 }
 
-                // Dunkler AMOLED-Hintergrund
                 canvas.drawColor(Color.parseColor("#121619"))
 
                 val cx = w / 2f
@@ -156,12 +155,10 @@ class InteractiveWallpaperService : WallpaperService() {
                     jumpOffsetY = -jumpCurve * (h * 0.14f)
                     spreadX = jumpCurve * (w * 0.08f)
 
-                    // Entgegengesetzte 360-Grad-Drehung
                     rotLeft = -360f * t
                     rotRight = 360f * t
                 }
 
-                // Linke Figur zeichnen
                 leftFigure?.let { bmp ->
                     canvas.save()
                     val pivotX = cx - (logoWidth * 0.25f) - spreadX
@@ -172,7 +169,6 @@ class InteractiveWallpaperService : WallpaperService() {
                     canvas.restore()
                 }
 
-                // Rechte Figur zeichnen
                 rightFigure?.let { bmp ->
                     canvas.save()
                     val pivotX = cx + (logoWidth * 0.25f) + spreadX
@@ -183,7 +179,6 @@ class InteractiveWallpaperService : WallpaperService() {
                     canvas.restore()
                 }
 
-                // Schriftzug & Explosion
                 val topSize = w * 0.085f
                 val bottomSize = w * 0.095f
                 val topY = cy - (logoHeight / 2f) - topSize * 0.8f
@@ -211,7 +206,6 @@ class InteractiveWallpaperService : WallpaperService() {
                                 canvas.restore()
                             }
                         } else {
-                            // 3 Sekunden sanft einblenden
                             val fadeProgress = (elapsed - jumpDuration).toFloat() / fadeInDuration
                             val alpha = (fadeProgress * 255).toInt().coerceIn(0, 255)
                             drawStaticText(canvas, cx, topY, bottomY, topSize, bottomSize, alpha)
