@@ -46,9 +46,10 @@ jobs:
           printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="%s">\n  <uses-feature android:name="android.software.live_wallpaper" android:required="true" />\n  <application android:label="Ergotherapie Sontheimer" android:icon="@drawable/figur_links">\n    <activity android:name=".MainActivity" android:exported="true">\n      <intent-filter>\n        <action android:name="android.intent.action.MAIN" />\n        <category android:name="android.intent.category.LAUNCHER" />\n      </intent-filter>\n    </activity>\n    <service android:name=".InteractiveWallpaperService" android:enabled="true" android:exported="true" android:label="Ergotherapie Sontheimer Live" android:permission="android.permission.BIND_WALLPAPER">\n      <intent-filter>\n        <action android:name="android.service.wallpaper.WallpaperService" />\n      </intent-filter>\n      <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />\n    </service>\n  </application>\n</manifest>\n' "$SCHEMA" > app/src/main/AndroidManifest.xml
 
           gradle assembleDebug
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ErgoS-Live.apk
 
       - name: APK hochladen
         uses: actions/upload-artifact@v6
         with:
-          name: Ergotherapie-Sontheimer-Wallpaper-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ErgoS-Live
+          path: app/build/outputs/apk/debug/ErgoS-Live.apk
